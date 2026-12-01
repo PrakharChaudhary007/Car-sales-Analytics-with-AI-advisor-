@@ -1,21 +1,69 @@
 package com.codehunt.carsales.service;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class AIQueryServiceImp implements AIQueryService{
 
     private final ChatClient chatClient;
-
-    public AIQueryServiceImp(ChatClient chatClient) {
-        this.chatClient = chatClient;
+    private final JdbcTemplate jdbcTemplate;
+    public AIQueryServiceImp(ChatClient.Builder builder, JdbcTemplate jdbcTemplate ) {
+        this.chatClient = builder.build();
+        this.jdbcTemplate=jdbcTemplate;
     }
 
     @Override
     public String process(String question) {
-        return generateSql(question);
+
+            String sql = generateSql(question);
+
+            if (sql.equalsIgnoreCase("INVALID")) {
+                return "Only table-related questions allowed";
+            }
+
+            if (!isSafe(sql)) {
+                return " Unsafe query";
+            }
+
+             try{
+                 List<Map<String,Object>> result = jdbcTemplate.queryForList(sql);
+
+                 if(result.isEmpty()){
+                     return "No data found";
+                 }
+                 System.out.println(result);
+
+
+                 return toNaturalLanguage(question,result);
+
+
+             }catch (Exception e){
+                 return "Query failed";
+             }
+
+
     }
+
+// Validation
+        private boolean isSafe(String sql) {
+
+            String lower = sql.toLowerCase();
+
+            return lower.startsWith("select")
+                    && !lower.contains("drop")
+                    && !lower.contains("delete")
+                    && !lower.contains("update")
+                    && !lower.contains("insert");
+        }
+
+
 
     private String generateSql(String question){
 
@@ -29,7 +77,7 @@ public class AIQueryServiceImp implements AIQueryService{
                 - Only Select queries 
                 -Use only given columns
                 -if not related , return : INVALID
-                - Return only SQL
+                - Return only SQL(do not write anything like here is the or your sql query 
                 
                 Question:
                 """ + question;
@@ -37,4 +85,34 @@ public class AIQueryServiceImp implements AIQueryService{
 
         return chatClient.prompt().user(propmt).call().content().trim();
     }
+
+    private String toNaturalLanguage(String question, List<Map<String, Object>> result) {
+
+        String prompt = """
+        Convert database result into a human readable answer.
+        
+        User Question:
+        """ + question + """
+        
+        
+        DB Result:
+        """ + result.toString() + """
+        
+        
+        Rules:
+        - Answer clearly (don't write too much)
+        - Do not show JSON
+        - Do not explain SQL
+        """;
+
+        return chatClient.prompt()
+                .user(prompt)
+                .call()
+                .content()
+                .trim();
+    }
+
+
+
+
 }

@@ -17,4 +17,5 @@ public interface CarSalesService {
     List<MonthlyCountDto> getMonthlyCountByYear(int year);
 
 
+
 }

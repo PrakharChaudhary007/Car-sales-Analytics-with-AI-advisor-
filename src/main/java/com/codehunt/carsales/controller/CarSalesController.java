@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/car-sales")
+@RequestMapping("/api/car-sales") // api no. One
 public class CarSalesController {
 
     private final CarSalesService salesService;
@@ -25,9 +25,9 @@ public class CarSalesController {
         this.salesService = salesService;
     }
 
-    @PostMapping("/upload-csv")
-    public ResponseEntity<ApiResponse<UploadSalesResponse>> uploadFile(@RequestParam("file") MultipartFile file) throws IOException {
+    @PostMapping("/upload-csv") // APi no. 2
 
+    public ResponseEntity<ApiResponse<UploadSalesResponse>> uploadFile(@RequestParam("file") MultipartFile file) throws IOException {
         //file is available or not
         if(file.isEmpty()) {
             // res
@@ -70,7 +70,7 @@ public class CarSalesController {
         return new ApiResponse<>(success,message,response,HttpStatus.OK.value());
     }
 
-    @GetMapping("/yearly-count")
+    @GetMapping("/yearly-count") // Api no . 3
     public ResponseEntity<ApiResponse<List<YearlyCountDto>>> yearlyCount(){
 
         List<YearlyCountDto>  carCount = salesService.getYearlyCarsCount();
@@ -84,10 +84,8 @@ public class CarSalesController {
          return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/monthly-count")
-    public ResponseEntity<ApiResponse<List<MonthlyCountDto>>> monthlyCount(
-            @RequestParam int year
-    ){
+    @GetMapping("/monthly-count") // Api No. 3
+    public ResponseEntity<ApiResponse<List<MonthlyCountDto>>> monthlyCount(@RequestParam int year){
         return ResponseEntity.ok(
                 new ApiResponse<>(
                         true,
